@@ -1,0 +1,11 @@
+# Modified for asynckb: include KES sources and redistribution notices.
+recursive-include tests *.py *.json *.example
+recursive-include asynckb *.pyx *.pxd *.pxi *.py *.pyi *.c *.h
+include LICENSE README.md README.rst CHANGELOG.md NOTICE
+recursive-include LICENSES *.txt
+include Makefile .flake8 run_kes_tests.sh
+include tools/check_test_traceability.py tools/offline_wheels.py
+include tools/release_wheels.py tools/smoke_wheel.py
+include tools/tests/test_release_wheels.py
+include tools/tests/test_traceability.py
+include tools/tests/trace_helpers/*.py

@@ -1,0 +1,75 @@
+# Modified for asynckb: independent distribution and KES compatibility.
+name: KES Integration
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: KES compatibility mode
+        required: true
+        default: all
+        type: choice
+        options:
+          - all
+          - mysql
+          - oracle
+          - sqlserver
+
+permissions:
+  contents: read
+
+jobs:
+  kes-integration:
+    runs-on: [self-hosted, linux, x64, kes]
+    environment: kes-test
+    timeout-minutes: 30
+    env:
+      ASYNCKB_KES_HOST: ${{ secrets.ASYNCKB_KES_HOST }}
+      ASYNCKB_KES_PORT: ${{ secrets.ASYNCKB_KES_PORT }}
+      ASYNCKB_KES_USER: ${{ secrets.ASYNCKB_KES_USER }}
+      ASYNCKB_KES_PASSWORD: ${{ secrets.ASYNCKB_KES_PASSWORD }}
+      ASYNCKB_KES_DATABASE: ${{ secrets.ASYNCKB_KES_DATABASE }}
+      ASYNCKB_KES_MYSQL_HOST: ${{ secrets.ASYNCKB_KES_MYSQL_HOST }}
+      ASYNCKB_KES_MYSQL_PORT: ${{ secrets.ASYNCKB_KES_MYSQL_PORT }}
+      ASYNCKB_KES_MYSQL_USER: ${{ secrets.ASYNCKB_KES_MYSQL_USER }}
+      ASYNCKB_KES_MYSQL_PASSWORD: ${{ secrets.ASYNCKB_KES_MYSQL_PASSWORD }}
+      ASYNCKB_KES_MYSQL_DATABASE: ${{ secrets.ASYNCKB_KES_MYSQL_DATABASE }}
+      ASYNCKB_KES_ORACLE_HOST: ${{ secrets.ASYNCKB_KES_ORACLE_HOST }}
+      ASYNCKB_KES_ORACLE_PORT: ${{ secrets.ASYNCKB_KES_ORACLE_PORT }}
+      ASYNCKB_KES_ORACLE_USER: ${{ secrets.ASYNCKB_KES_ORACLE_USER }}
+      ASYNCKB_KES_ORACLE_PASSWORD: ${{ secrets.ASYNCKB_KES_ORACLE_PASSWORD }}
+      ASYNCKB_KES_ORACLE_DATABASE: ${{ secrets.ASYNCKB_KES_ORACLE_DATABASE }}
+      ASYNCKB_KES_SQLSERVER_HOST: ${{ secrets.ASYNCKB_KES_SQLSERVER_HOST }}
+      ASYNCKB_KES_SQLSERVER_PORT: ${{ secrets.ASYNCKB_KES_SQLSERVER_PORT }}
+      ASYNCKB_KES_SQLSERVER_USER: ${{ secrets.ASYNCKB_KES_SQLSERVER_USER }}
+      ASYNCKB_KES_SQLSERVER_PASSWORD: ${{ secrets.ASYNCKB_KES_SQLSERVER_PASSWORD }}
+      ASYNCKB_KES_SQLSERVER_DATABASE: ${{ secrets.ASYNCKB_KES_SQLSERVER_DATABASE }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.10"
+
+      - name: Install project and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --group test
+          python -m pip install -e .
+
+      - name: Run strict KES regression
+        env:
+          PYTHONASYNCIODEBUG: "1"
+        run: |
+          python -X dev -W error::ResourceWarning -W error::RuntimeWarning \
+            -m pytest tests/kes --kes-require explicit --kes-mode "${{ inputs.mode }}" -q \
+            --junitxml=kes-test-results.xml
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kes-test-results-${{ inputs.mode }}
+          path: kes-test-results.xml
+          if-no-files-found: warn
